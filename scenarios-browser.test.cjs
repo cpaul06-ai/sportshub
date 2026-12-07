@@ -1,0 +1,28 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765',{waitUntil:'domcontentloaded'});
+ await page.locator('[data-global-view=nfl]').click();
+ await page.locator('[data-view=scenarios]').click();
+ await page.waitForFunction(()=>document.querySelector('#scSummary h2'),null,{timeout:120000});
+ assert.equal(await page.locator('#scTeam option').count(),32);
+ assert.equal(await page.locator('#scMatrix tbody tr').count(),32);
+ await page.locator('#scCount').selectOption('10000');
+ const game=page.locator('.scGame:has(input[type=number])').first();
+ await game.locator('input[type=number]').fill('58');
+ const id=await game.getAttribute('data-game');
+ await page.waitForFunction(()=>document.querySelector('#scStatus').textContent.startsWith('Simulated 10,000'),null,{timeout:120000});
+ assert.equal(await game.locator('input[type=range]').inputValue(),'58');
+ await page.locator('#scView').selectOption('week');
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('ledge-scenarios-2026-guest')));
+ assert.ok(id in saved);
+ await page.setViewportSize({width:390,height:844});
+ await page.screenshot({path:'/tmp/ledge-scenarios-mobile.png',fullPage:false});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+ await page.locator('[data-view=rankings]').click();assert.equal(await page.locator('#scenariosView').isVisible(),false);
+ console.log(JSON.stringify({teams:32,seedingRows:32,linkedSlider:true,localPersistence:true,mobileOverflow:false,errors}));
+ await browser.close();if(errors.length)process.exitCode=1;
+})().catch(e=>{console.error(e);process.exit(1);});
