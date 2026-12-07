@@ -1,9 +1,13 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 (async()=>{
+ const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+ const server=http.createServer((req,res)=>{const file=path.join(__dirname,decodeURIComponent(req.url.split('?')[0]==='/'?'/index.html':req.url.split('?')[0]));try{res.setHeader('Content-Type',file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.png')?'image/png':'text/html');res.end(fs.readFileSync(file));}catch{res.statusCode=404;res.end();}});
+ await new Promise(resolve=>server.listen(8765,'127.0.0.1',resolve));
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://**/*',async route=>{try{const r=await fetch(route.request().url());await route.fulfill({status:r.status,body:Buffer.from(await r.arrayBuffer()),headers:{'content-type':r.headers.get('content-type')||'application/json','access-control-allow-origin':'*'}});}catch{await route.abort();}});
  await page.goto('http://127.0.0.1:8765',{waitUntil:'domcontentloaded'});
  await page.locator('[data-global-view=nfl]').click();
  await page.locator('[data-view=scenarios]').click();
@@ -24,5 +28,5 @@ const assert=require('node:assert/strict');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
  await page.locator('[data-view=rankings]').click();assert.equal(await page.locator('#scenariosView').isVisible(),false);
  console.log(JSON.stringify({teams:32,seedingRows:32,linkedSlider:true,localPersistence:true,mobileOverflow:false,errors}));
- await browser.close();if(errors.length)process.exitCode=1;
+ await browser.close();server.close();if(errors.length)process.exitCode=1;
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -48,7 +48,8 @@ outcomes only certify a result if no scoring tiebreaker remains unresolved.
 `node --test scenarios.test.cjs` runs invariant and tiebreaker tests.
 `node check-scenarios.cjs` independently imports the live season and applies the
 user's DEN/KC/BUF inputs to a post-Week-13 snapshot, without hardcoded projections.
-`node scenarios-browser.test.cjs` requires a local server on port 8765 and Playwright.
+`node scenarios-browser.test.cjs` starts its own server on port 8765 and requires
+Playwright plus Chromium (set `CHROMIUM_PATH` to its executable).
 
 December 6, 2026 validation: 272 games; DEN/KC 9–3, BUF 10–2 after Week 13.
 100,000 simulations: DEN division 68.965%, No.1 37.762%; KC division 31.034%,
